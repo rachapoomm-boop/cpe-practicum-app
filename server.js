@@ -33,6 +33,16 @@ app.post('/api/tasks', (req, res) => {
   res.status(201).json(newTask);
 });
 
+app.delete('/api/tasks/:id', (req, res) => {
+  const taskId = parseInt(req.params.id);
+  const index = tasks.findIndex(t => t.id === taskId);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  const deletedTask = tasks.splice(index, 1);
+  res.json({ message: 'Task deleted', task: deletedTask[0] });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

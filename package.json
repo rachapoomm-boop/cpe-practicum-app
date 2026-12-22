@@ -4,7 +4,9 @@
   "description": "",
   "main": "server.js",
   "dependencies": {
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "mysql2": "^3.27.0",
     "npm": "^11.21.3"
   },
   "scripts": {

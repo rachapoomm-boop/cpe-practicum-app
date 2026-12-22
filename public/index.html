@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager - Lab 04</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f4f6f9;
+      color: #333;
+    }
+    .card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; color: #1e293b; }
+    .meta { font-size: 0.9rem; color: #64748b; margin-bottom: 20px; }
+    .input-group { display: flex; gap: 8px; margin-bottom: 20px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-add { background-color: #2563eb; color: white; }
+    .btn-add:hover { background-color: #1d4ed8; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    li:last-child { border-bottom: none; }
+    .task-title { cursor: pointer; flex: 1; }
+    .completed { text-decoration: line-through; color: #94a3b8; }
+    .btn-delete { background-color: #ef4444; color: white; padding: 6px 10px; font-size: 0.85rem; }
+    .btn-delete:hover { background-color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Task Manager</h1>
+    <div class="meta" id="healthInfo">กำลังโหลดข้อมูล...</div>
+
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="เพิ่มรายการงานใหม่..." />
+      <button class="btn-add" onclick="addTask()">เพิ่มงาน</button>
+    </div>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    async function loadHealth() {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      document.getElementById('healthInfo').textContent = `สถานะ: ${data.status} | รหัสนิสิต: ${data.student_id}`;
+    }
+
+    async function loadTasks() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.className = 'task-title' + (task.completed ? ' completed' : '');
+        span.textContent = task.title;
+        span.onclick = () => toggleTask(task.id);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-delete';
+        delBtn.textContent = 'ลบ';
+        delBtn.onclick = () => deleteTask(task.id);
+
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+    }
+
+    async function addTask() {
+      const input = document.getElementById('taskInput');
+      const title = input.value.trim();
+      if (!title) return;
+
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      input.value = '';
+      loadTasks();
+    }
+
+    async function toggleTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'PATCH' });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    document.getElementById('taskInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    loadHealth();
+    loadTasks();
+  </script>
+</body>
+</html>

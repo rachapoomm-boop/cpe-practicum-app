@@ -13,7 +13,7 @@ let tasks = [
 
 // 1. Health Check Endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ACTIVE_MAIN', student_id: '6840209545' });
+  res.json({ status: 'HEALTHY_V2', student_id: '6840209545' });
 });
 
 // 2. ดึงรายการงานทั้งหมด (GET)

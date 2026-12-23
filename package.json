@@ -16,5 +16,13 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/6840200635/cpe_project.git"
+  },
+  "bugs": {
+    "url": "https://github.com/6840200635/cpe_project/issues"
+  },
+  "homepage": "https://github.com/6840200635/cpe_project#readme"
 }

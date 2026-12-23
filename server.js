@@ -1,93 +1,41 @@
-﻿require('dotenv').config();
-const express = require('express');
-const mysql = require('mysql2/promise');
-const path = require('path');
-
+﻿const express = require('express');
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 
+// Middleware สำหรับอ่านข้อมูล JSON จาก Request Body
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
 
-// สร้าง Connection Pool สำหรับเชื่อมต่อ MySQL
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  allowPublicKeyRetrieval: true
-});
+// ข้อมูลจำลองในหน่วยความจำ
+let tasks = [
+  { id: 1, title: 'Setup Git Repository', completed: true },
+  { id: 2, title: 'Build Express REST API', completed: false }
+];
 
-// สร้างตาราง tasks อัตโนมัติหากยังไม่มี
-async function initDB() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS tasks (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      title VARCHAR(255) NOT NULL,
-      completed BOOLEAN DEFAULT FALSE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  console.log('Database initialized successfully');
-}
-
+// 1. Health Check Endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', student_id: process.env.STUDENT_ID });
+  res.json({ status: 'OK', student_id: '6840209545' });
 });
 
-// 1. READ: ดึงรายการงานทั้งหมด
-app.get('/api/tasks', async (req, res) => {
-  try {
-    const [rows] = await pool.query('SELECT * FROM tasks ORDER BY id DESC');
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// 2. ดึงรายการงานทั้งหมด (GET)
+app.get('/api/tasks', (req, res) => {
+  res.json(tasks);
 });
 
-// 2. CREATE: เพิ่มรายการงานใหม่ (ใช้ ? เพื่อป้องกัน SQL Injection)
-app.post('/api/tasks', async (req, res) => {
+// 3. เพิ่มรายการงานใหม่ (POST)
+app.post('/api/tasks', (req, res) => {
   const { title } = req.body;
-  if (!title) return res.status(400).json({ error: 'Title is required' });
-  try {
-    const [result] = await pool.query('INSERT INTO tasks (title) VALUES (?)', [title]);
-    res.status(201).json({ id: result.insertId, title, completed: 0 });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (!title) {
+    return res.status(400).json({ error: 'Title is required' });
   }
+  const newTask = {
+    id: tasks.length > 0 ? tasks[tasks.length - 1].id + 1 : 1,
+    title,
+    completed: false
+  };
+  tasks.push(newTask);
+  res.status(201).json(newTask);
 });
 
-// 3. UPDATE: สลับสถานะเสร็จสิ้น (completed)
-app.patch('/api/tasks/:id', async (req, res) => {
-  try {
-    const [result] = await pool.query(
-      'UPDATE tasks SET completed = NOT completed WHERE id = ?',
-      [req.params.id]
-    );
-    if (result.affectedRows === 0) return res.status(404).json({ error: 'Task not found' });
-    res.json({ message: 'Task updated' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
 });
-
-// 4. DELETE: ลบรายการงาน
-app.delete('/api/tasks/:id', async (req, res) => {
-  try {
-    const [result] = await pool.query('DELETE FROM tasks WHERE id = ?', [req.params.id]);
-    if (result.affectedRows === 0) return res.status(404).json({ error: 'Task not found' });
-    res.json({ message: 'Task deleted' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-initDB().then(() => {
-  app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
-}).catch(err => {
-  console.error('Database connection failed:', err.message);
-});
-
